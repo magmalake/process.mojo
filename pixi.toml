@@ -29,13 +29,13 @@ path = "src/process"
 name = "process"
 
 [package.host-dependencies]
-mojo-compiler = "==1.3.0.dev2026112605"
+mojo-compiler = "==1.3.0.dev2026120205"
 
 [package.build-dependencies]
-mojo-compiler = "==1.3.0.dev2026112605"
+mojo-compiler = "==1.3.0.dev2026120205"
 
 [package.run-dependencies]
-mojo-compiler = "==1.3.0.dev2026112605"
+mojo-compiler = "==1.3.0.dev2026120205"
 
 # examples/dista_build.mojo: process inside a dista task. As in orca, dista
 # compiles from a checkout next to this one (it isn't a consumable package
@@ -43,9 +43,9 @@ mojo-compiler = "==1.3.0.dev2026112605"
 # the same compiler as this workspace: a precompiled Mojo package is refused
 # by any other compiler.
 [feature.examples.dependencies]
-memory-region-mojo = { git = "https://github.com/magmalake/memory-region.mojo", rev = "f1cf3cb32c33ad52a65e8efdb891a17e8f99731b" }
-arrow-mlake-mojo = { git = "https://github.com/magmalake/arrow-mlake.mojo", rev = "fe045a5db79acb15e20269f230397953a47c47dc" }
-objectstore-mojo = { git = "https://github.com/magmalake/objectstore.mojo", rev = "e4b8d49c69e0e50aafe7f737c46df9026c3e52c9" }
+memory-region-mojo = { git = "https://github.com/magmalake/memory-region.mojo", rev = "47d27fe59d112180bbd5fc21354ceb3a0c4f9c80" }
+arrow-mlake-mojo = { git = "https://github.com/magmalake/arrow-mlake.mojo", rev = "f6f0007004abc48ab910f10fc72378f35bd9bdb6" }
+objectstore-mojo = { git = "https://github.com/magmalake/objectstore.mojo", rev = "d14f5287439a946606d77ec70beed57442354ed3" }
 
 [feature.examples.tasks]
 example-dista = { cmd = "mkdir -p build && mojo build -I src -I ../dista.mojo/src -I $CONDA_PREFIX/lib/mojo examples/dista_build.mojo -o build/dista-build && ./build/dista-build" }
@@ -59,5 +59,5 @@ examples = ["examples"]
 # it moves across all magmalake tins together. `mojo` rather than
 # `mojo-compiler` here: `mojo format` (fmt, format-check) ships in it.
 [dependencies]
-mojo = "==1.3.0.dev2026112605"
-lint-mojo = { git = "https://github.com/magmalake/lint.mojo.git", rev = "076a7a349917151ff8016079a036654865b3ccc1" }
+mojo = "==1.3.0.dev2026120205"
+lint-mojo = { git = "https://github.com/magmalake/lint.mojo.git", rev = "1eb32b9d4ccf9c730007197a970353c0d3661c70" }
