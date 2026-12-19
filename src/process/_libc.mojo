@@ -93,8 +93,13 @@ with it. So addresses are passed as pointers, never as `Int`.
 
 
 def cp(addr: Int) -> CPtr:
-    """The pointer for address `addr` (0 is NULL)."""
-    return CPtr(unsafe_from_address=addr)
+    """The pointer for address `addr` (0 is NULL), only to be passed to C.
+
+    The address's bits are reinterpreted: since Mojo 1.3 the constructor
+    aborts on address 0, and an `Optional[CPtr]` argument is another signature,
+    which does not link with the libraries that declare a plain pointer.
+    """
+    return Pointer(to=addr).unsafe_bitcast[CPtr]()[]
 
 
 def errno() -> c_int:

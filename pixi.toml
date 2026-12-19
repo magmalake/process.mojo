@@ -1,6 +1,6 @@
 [workspace]
 authors = ["Marius S <39998+winding-lines@users.noreply.github.com>"]
-channels = ["https://conda.modular.com/max-nightly", "conda-forge"]
+channels = ["https://conda.modular.com/max", "conda-forge"]
 name = "process.mojo"
 version = "0.1.0"
 description = "Run programs from Mojo: spawn, capture, time out, limit, and sandbox them on macOS and Linux."
@@ -29,13 +29,13 @@ path = "src/process"
 name = "process"
 
 [package.host-dependencies]
-mojo-compiler = "==1.3.0.dev2026120205"
+mojo-compiler = "==1.3.0"
 
 [package.build-dependencies]
-mojo-compiler = "==1.3.0.dev2026120205"
+mojo-compiler = "==1.3.0"
 
 [package.run-dependencies]
-mojo-compiler = "==1.3.0.dev2026120205"
+mojo-compiler = "==1.3.0"
 
 # examples/dista_build.mojo: process inside a dista task. As in orca, dista
 # compiles from a checkout next to this one (it isn't a consumable package
@@ -43,9 +43,9 @@ mojo-compiler = "==1.3.0.dev2026120205"
 # the same compiler as this workspace: a precompiled Mojo package is refused
 # by any other compiler.
 [feature.examples.dependencies]
-memory-region-mojo = { git = "https://github.com/magmalake/memory-region.mojo", rev = "47d27fe59d112180bbd5fc21354ceb3a0c4f9c80" }
-arrow-mlake-mojo = { git = "https://github.com/magmalake/arrow-mlake.mojo", rev = "f6f0007004abc48ab910f10fc72378f35bd9bdb6" }
-objectstore-mojo = { git = "https://github.com/magmalake/objectstore.mojo", rev = "d14f5287439a946606d77ec70beed57442354ed3" }
+memory-region-mojo = { git = "https://github.com/magmalake/memory-region.mojo", rev = "52e5b1090fafda35acb53a61966bc95a8c8c213a" }
+arrow-mlake-mojo = { git = "https://github.com/magmalake/arrow-mlake.mojo", rev = "79f5a5e74e9e4091c876c4cdb2f652056a76097c" }
+objectstore-mojo = { git = "https://github.com/magmalake/objectstore.mojo", rev = "174cd3dc820dde0b867589c99afa7a30a312e6e0" }
 
 [feature.examples.tasks]
 example-dista = { cmd = "mkdir -p build && mojo build -I src -I ../dista.mojo/src -I $CONDA_PREFIX/lib/mojo examples/dista_build.mojo -o build/dista-build && ./build/dista-build" }
@@ -54,10 +54,10 @@ example-dista = { cmd = "mkdir -p build && mojo build -I src -I ../dista.mojo/sr
 examples = ["examples"]
 
 # One toolchain: the tin, its tests and every consumer use the same Mojo
-# nightly. A precompiled Mojo package (.mojoc) loads only in the compiler
+# release. A precompiled Mojo package (.mojoc) loads only in the compiler
 # version that built it, so the pin is exact here and in [package] above, and
 # it moves across all magmalake tins together. `mojo` rather than
 # `mojo-compiler` here: `mojo format` (fmt, format-check) ships in it.
 [dependencies]
-mojo = "==1.3.0.dev2026120205"
-lint-mojo = { git = "https://github.com/magmalake/lint.mojo.git", rev = "1eb32b9d4ccf9c730007197a970353c0d3661c70" }
+mojo = "==1.3.0"
+lint-mojo = { git = "https://github.com/magmalake/lint.mojo.git", rev = "2028ef015fef8443c0ff4e23552b5eb4cb52eab1" }
