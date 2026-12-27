@@ -8,7 +8,8 @@ place and closes every descriptor not named in its file actions, since macOS
 has no `close_range`.
 """
 
-from std.ffi import c_int, c_size_t, c_ssize_t, c_uint, external_call
+import libc
+from std.ffi import c_int, c_uint
 from std.memory import stack_allocation
 
 from ._libc import (
@@ -34,6 +35,7 @@ from ._libc import (
     addr_of,
     close_fd,
     cp,
+    cs,
     current_environment,
     describe_errno,
     errno,
@@ -333,28 +335,28 @@ def _child_fail(err_w: c_int, step: Int, code: c_int):
     var msg = stack_allocation[2, Int32]()
     msg.unsafe_write(Int32(step))
     msg.unsafe_offset(1).unsafe_write(Int32(code))
-    _ = external_call["write", c_ssize_t](err_w, msg, c_size_t(8))
-    external_call["_exit", NoneType](c_int(127))
+    _ = libc.write(err_w, msg, 8)
+    libc._exit(127)
 
 
 def _child_main(plan: _ChildPlan):
     """Runs in the forked child. Async-signal-safe calls only; no allocation."""
-    if external_call["setpgid", c_int](c_int(0), c_int(0)) != 0:
+    if libc.setpgid(c_int(0), c_int(0)) != 0:
         _child_fail(plan.err_w, _STEP_SETPGID, errno())
     # dup2 here on both platforms. On macOS, posix_spawn's dup2 file action
     # fails with EBADF under SETEXEC when the source is close-on-exec, which
     # all of ours are: the kernel closes those before it runs the actions.
     if plan.fd_in >= 0:
-        if external_call["dup2", c_int](plan.fd_in, c_int(0)) < 0:
+        if libc.dup2(plan.fd_in, c_int(0)) < 0:
             _child_fail(plan.err_w, _STEP_STDIN, errno())
     if plan.fd_out >= 0:
-        if external_call["dup2", c_int](plan.fd_out, c_int(1)) < 0:
+        if libc.dup2(plan.fd_out, c_int(1)) < 0:
             _child_fail(plan.err_w, _STEP_STDOUT, errno())
     if plan.fd_err >= 0:
-        if external_call["dup2", c_int](plan.fd_err, c_int(2)) < 0:
+        if libc.dup2(plan.fd_err, c_int(2)) < 0:
             _child_fail(plan.err_w, _STEP_STDERR, errno())
     if plan.cwd != 0:
-        if external_call["chdir", c_int](cp(plan.cwd)) != 0:
+        if libc.chdir(cs(plan.cwd)) != 0:
             _child_fail(plan.err_w, _STEP_CHDIR, errno())
     for i in range(plan.n_rlimits):
         var at = plan.rlimits + i * 16
@@ -362,37 +364,30 @@ def _child_main(plan: _ChildPlan):
         var v = read_u64(at + 8)
         lim.unsafe_write(v)
         lim.unsafe_offset(1).unsafe_write(v)
-        if external_call["setrlimit", c_int](c_int(read_i32(at)), lim) != 0:
+        if libc.setrlimit(c_int(read_i32(at)), lim) != 0:
             _child_fail(plan.err_w, _STEP_RLIMIT, errno())
 
     comptime if IS_LINUX:
         # Unblock every signal and put every disposition back to default:
         # SIG_IGN survives exec, and the Mojo runtime ignores some.
-        if (
-            external_call["sigprocmask", c_int](
-                SIG_SETMASK, cp(plan.zeros), cp(0)
-            )
-            != 0
-        ):
+        if libc.sigprocmask(SIG_SETMASK, cp(plan.zeros)) != 0:
             _child_fail(plan.err_w, _STEP_SIGNALS, errno())
         for s in range(1, NSIG):
-            _ = external_call["sigaction", c_int](
-                c_int(s), cp(plan.zeros), cp(0)
-            )
+            _ = libc.sigaction(c_int(s), cp(plan.zeros))
         # Close everything from 3 up except the error pipe, which is
         # close-on-exec and so closes itself when execve succeeds.
         var e = Int(plan.err_w)
         var ok = True
         if e > 3:
             ok = (
-                external_call["syscall", Int](
+                libc.syscall(
                     SYS_CLOSE_RANGE, c_uint(3), c_uint(e - 1), c_uint(0)
                 )
                 == 0
             )
         if ok:
             ok = (
-                external_call["syscall", Int](
+                libc.syscall(
                     SYS_CLOSE_RANGE,
                     c_uint(e + 1),
                     c_uint(0xFFFFFFFF),
@@ -404,18 +399,16 @@ def _child_main(plan: _ChildPlan):
             # Kernels before 5.9: close what an ordinary limit allows.
             for fd in range(3, 65536):
                 if fd != e:
-                    _ = external_call["close", c_int](c_int(fd))
-        _ = external_call["execve", c_int](
-            cp(plan.path), cp(plan.argv), cp(plan.envp)
-        )
+                    _ = libc.close(c_int(fd))
+        _ = libc.execve(cs(plan.path), cp(plan.argv), cp(plan.envp))
         _child_fail(plan.err_w, _STEP_EXEC, errno())
     else:
         # SETEXEC execs in place; CLOEXEC_DEFAULT closes every descriptor
         # but 0, 1 and 2 (the file actions); the attributes reset signals.
         var pid = stack_allocation[1, c_int]()
-        var rc = external_call["posix_spawn", c_int](
+        var rc = libc.posix_spawn(
             pid,
-            cp(plan.path),
+            cs(plan.path),
             cp(plan.spawn_actions),
             cp(plan.spawn_attr),
             cp(plan.argv),
@@ -473,13 +466,10 @@ struct _SpawnAttrs(Movable):
         comptime if not IS_LINUX:
             var a = addr_of(self.attr)
             var f = addr_of(self.actions)
-            if external_call["posix_spawnattr_init", c_int](cp(a)) != 0:
+            if libc.posix_spawnattr_init(cp(a)) != 0:
                 raise Error("posix_spawnattr_init: ", describe_errno(errno()))
-            if (
-                external_call["posix_spawn_file_actions_init", c_int](cp(f))
-                != 0
-            ):
-                _ = external_call["posix_spawnattr_destroy", c_int](cp(a))
+            if libc.posix_spawn_file_actions_init(cp(f)) != 0:
+                _ = libc.posix_spawnattr_destroy(cp(a))
                 raise Error(
                     "posix_spawn_file_actions_init: ", describe_errno(errno())
                 )
@@ -490,21 +480,17 @@ struct _SpawnAttrs(Movable):
                 | POSIX_SPAWN_SETSIGDEF
                 | POSIX_SPAWN_SETSIGMASK
             )
-            _ = external_call["posix_spawnattr_setflags", c_int](cp(a), flags)
+            _ = libc.posix_spawnattr_setflags(cp(a), flags)
             var sigs = List[UInt8](length=SIGSET_BYTES, fill=0xFF)
-            _ = external_call["posix_spawnattr_setsigdefault", c_int](
-                cp(a), cp(addr_of(sigs))
-            )
+            _ = libc.posix_spawnattr_setsigdefault(cp(a), cp(addr_of(sigs)))
             for i in range(SIGSET_BYTES):
                 sigs[i] = 0
-            _ = external_call["posix_spawnattr_setsigmask", c_int](
-                cp(a), cp(addr_of(sigs))
-            )
+            _ = libc.posix_spawnattr_setsigmask(cp(a), cp(addr_of(sigs)))
             _ = sigs^
             for fd in range(3):
-                var rc = external_call[
-                    "posix_spawn_file_actions_addinherit_np", c_int
-                ](cp(f), c_int(fd))
+                var rc = libc.posix_spawn_file_actions_addinherit_np(
+                    cp(f), c_int(fd)
+                )
                 if rc != 0:
                     raise Error(
                         "posix_spawn file actions: ", describe_errno(rc)
@@ -519,10 +505,8 @@ struct _SpawnAttrs(Movable):
     def __deinit__(deinit self):
         comptime if not IS_LINUX:
             if self.ready:
-                _ = external_call["posix_spawnattr_destroy", c_int](
-                    cp(addr_of(self.attr))
-                )
-                _ = external_call["posix_spawn_file_actions_destroy", c_int](
+                _ = libc.posix_spawnattr_destroy(cp(addr_of(self.attr)))
+                _ = libc.posix_spawn_file_actions_destroy(
                     cp(addr_of(self.actions))
                 )
         # In a `deinit` method each field is destroyed after its last use;
@@ -956,7 +940,7 @@ struct Command(Movable):
         var pid = fork()
         if pid == 0:
             _child_main(plan)
-            external_call["_exit", NoneType](c_int(127))
+            libc._exit(127)
         # Both sides set the group, so a kill right after spawn can't race
         # the child's own setpgid.
         setpgid(pid, pid)

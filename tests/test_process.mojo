@@ -4,7 +4,8 @@ Everything runs real programs from the base system (`sh`, `cat`, `head`,
 `env`, `pwd`), so the suite is the same on macOS and Linux.
 """
 
-from std.ffi import c_int, external_call
+import libc
+from std.ffi import c_int
 from std.testing import (
     TestSuite,
     assert_equal,
@@ -214,9 +215,12 @@ def test_parent_descriptors_do_not_leak() raises:
 
 def test_ignored_signals_are_reset() raises:
     # SIG_IGN survives exec; the child must get SIGTERM's default back.
-    var prev = external_call["signal", Int](c_int(15), Int(1))
+    var ignore = Array[UInt64, 32](fill=0)
+    ignore[0] = 1  # SIG_IGN; the handler comes first in struct sigaction
+    var prev = Array[UInt64, 32](fill=0)
+    _ = libc.sigaction(15, ignore.unsafe_ptr(), prev.unsafe_ptr())
     var out = _sh("kill -TERM $$; sleep 5").timeout_seconds(4).run()
-    _ = external_call["signal", Int](c_int(15), prev)
+    _ = libc.sigaction(15, prev.unsafe_ptr())
     assert_equal(out.status.signal(), 15)
 
 
@@ -230,7 +234,7 @@ def test_child_leads_its_own_group() raises:
 
 
 def _alive(pid: Int) -> Bool:
-    var rc = external_call["kill", c_int](c_int(pid), c_int(0))
+    var rc = libc.kill(c_int(pid), 0)
     return rc == 0 or errno() != ESRCH
 
 
