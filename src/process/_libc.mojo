@@ -309,6 +309,7 @@ def environ_ptr() -> Int:
     comptime if IS_LINUX:
         var name = String("environ")
         var sym = libc.dlsym(name.as_c_string_span())
+        _ = name^
         if not sym:
             return 0
         return Int(read_u64(Int(sym.value())))
