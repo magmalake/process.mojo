@@ -74,6 +74,7 @@ environments:
       - conda: https://conda.modular.com/max/linux-64/mojo-compiler-1.3.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mblack-26.8.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.3.0-libpython_release.conda
+      - conda_source: libc[18f16d0a] @ git+https://github.com/magmalake/libc.mojo?rev=b45deb4b678e0a38c4a07da2bac9bcc454733395#b45deb4b678e0a38c4a07da2bac9bcc454733395
       - conda_source: lint-mojo[7f3901e7] @ git+https://github.com/magmalake/lint.mojo?rev=2028ef015fef8443c0ff4e23552b5eb4cb52eab1#2028ef015fef8443c0ff4e23552b5eb4cb52eab1
       linux-aarch64:
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/_openmp_mutex-4.5-20_gnu.conda
@@ -126,6 +127,7 @@ environments:
       - conda: https://conda.modular.com/max/linux-aarch64/mojo-compiler-1.3.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mblack-26.8.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.3.0-libpython_release.conda
+      - conda_source: libc[18f16d0a] @ git+https://github.com/magmalake/libc.mojo?rev=b45deb4b678e0a38c4a07da2bac9bcc454733395#b45deb4b678e0a38c4a07da2bac9bcc454733395
       - conda_source: lint-mojo[2b5837dc] @ git+https://github.com/magmalake/lint.mojo?rev=2028ef015fef8443c0ff4e23552b5eb4cb52eab1#2028ef015fef8443c0ff4e23552b5eb4cb52eab1
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
@@ -172,6 +174,7 @@ environments:
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.3.0-libpython_release.conda
       - conda: https://conda.modular.com/max/osx-arm64/mojo-1.3.0-release.conda
       - conda: https://conda.modular.com/max/osx-arm64/mojo-compiler-1.3.0-release.conda
+      - conda_source: libc[18f16d0a] @ git+https://github.com/magmalake/libc.mojo?rev=b45deb4b678e0a38c4a07da2bac9bcc454733395#b45deb4b678e0a38c4a07da2bac9bcc454733395
       - conda_source: lint-mojo[f2f9826e] @ git+https://github.com/magmalake/lint.mojo?rev=2028ef015fef8443c0ff4e23552b5eb4cb52eab1#2028ef015fef8443c0ff4e23552b5eb4cb52eab1
   examples:
     channels:
@@ -237,6 +240,7 @@ environments:
       - conda: https://conda.modular.com/max/noarch/mblack-26.8.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.3.0-libpython_release.conda
       - conda_source: arrow-mlake-mojo[57cca278] @ git+https://github.com/magmalake/arrow-mlake.mojo?rev=79f5a5e74e9e4091c876c4cdb2f652056a76097c#79f5a5e74e9e4091c876c4cdb2f652056a76097c
+      - conda_source: libc[18f16d0a] @ git+https://github.com/magmalake/libc.mojo?rev=b45deb4b678e0a38c4a07da2bac9bcc454733395#b45deb4b678e0a38c4a07da2bac9bcc454733395
       - conda_source: lint-mojo[7f3901e7] @ git+https://github.com/magmalake/lint.mojo?rev=2028ef015fef8443c0ff4e23552b5eb4cb52eab1#2028ef015fef8443c0ff4e23552b5eb4cb52eab1
       - conda_source: memory-region-mojo[8f2a75a7] @ git+https://github.com/magmalake/memory-region.mojo?rev=52e5b1090fafda35acb53a61966bc95a8c8c213a#52e5b1090fafda35acb53a61966bc95a8c8c213a
       - conda_source: objectstore-mojo[1ae75cd8] @ git+https://github.com/magmalake/objectstore.mojo?rev=174cd3dc820dde0b867589c99afa7a30a312e6e0#174cd3dc820dde0b867589c99afa7a30a312e6e0
@@ -300,6 +304,7 @@ environments:
       - conda: https://conda.modular.com/max/noarch/mblack-26.8.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.3.0-libpython_release.conda
       - conda_source: arrow-mlake-mojo[385bbae8] @ git+https://github.com/magmalake/arrow-mlake.mojo?rev=79f5a5e74e9e4091c876c4cdb2f652056a76097c#79f5a5e74e9e4091c876c4cdb2f652056a76097c
+      - conda_source: libc[18f16d0a] @ git+https://github.com/magmalake/libc.mojo?rev=b45deb4b678e0a38c4a07da2bac9bcc454733395#b45deb4b678e0a38c4a07da2bac9bcc454733395
       - conda_source: lint-mojo[2b5837dc] @ git+https://github.com/magmalake/lint.mojo?rev=2028ef015fef8443c0ff4e23552b5eb4cb52eab1#2028ef015fef8443c0ff4e23552b5eb4cb52eab1
       - conda_source: memory-region-mojo[1bdec9d8] @ git+https://github.com/magmalake/memory-region.mojo?rev=52e5b1090fafda35acb53a61966bc95a8c8c213a#52e5b1090fafda35acb53a61966bc95a8c8c213a
       - conda_source: objectstore-mojo[7a367eb1] @ git+https://github.com/magmalake/objectstore.mojo?rev=174cd3dc820dde0b867589c99afa7a30a312e6e0#174cd3dc820dde0b867589c99afa7a30a312e6e0
@@ -357,6 +362,7 @@ environments:
       - conda: https://conda.modular.com/max/osx-arm64/mojo-1.3.0-release.conda
       - conda: https://conda.modular.com/max/osx-arm64/mojo-compiler-1.3.0-release.conda
       - conda_source: arrow-mlake-mojo[6681ea7d] @ git+https://github.com/magmalake/arrow-mlake.mojo?rev=79f5a5e74e9e4091c876c4cdb2f652056a76097c#79f5a5e74e9e4091c876c4cdb2f652056a76097c
+      - conda_source: libc[18f16d0a] @ git+https://github.com/magmalake/libc.mojo?rev=b45deb4b678e0a38c4a07da2bac9bcc454733395#b45deb4b678e0a38c4a07da2bac9bcc454733395
       - conda_source: lint-mojo[f2f9826e] @ git+https://github.com/magmalake/lint.mojo?rev=2028ef015fef8443c0ff4e23552b5eb4cb52eab1#2028ef015fef8443c0ff4e23552b5eb4cb52eab1
       - conda_source: memory-region-mojo[9da102ca] @ git+https://github.com/magmalake/memory-region.mojo?rev=52e5b1090fafda35acb53a61966bc95a8c8c213a#52e5b1090fafda35acb53a61966bc95a8c8c213a
       - conda_source: objectstore-mojo[8fcdc225] @ git+https://github.com/magmalake/objectstore.mojo?rev=174cd3dc820dde0b867589c99afa7a30a312e6e0#174cd3dc820dde0b867589c99afa7a30a312e6e0
@@ -3419,6 +3425,16 @@ packages:
   - conda: https://conda.modular.com/max/noarch/mojo-python-1.3.0-libpython_release.conda
   - conda: https://conda.modular.com/max/osx-arm64/mojo-compiler-1.3.0-release.conda
   - conda_source: memory-region-mojo[9da102ca] @ git+https://github.com/magmalake/memory-region.mojo?rev=52e5b1090fafda35acb53a61966bc95a8c8c213a#52e5b1090fafda35acb53a61966bc95a8c8c213a
+- conda_source: libc[18f16d0a] @ git+https://github.com/magmalake/libc.mojo?rev=b45deb4b678e0a38c4a07da2bac9bcc454733395#b45deb4b678e0a38c4a07da2bac9bcc454733395
+  version: 0.1.3
+  build: h4616a5c_0
+  subdir: noarch
+  noarch: generic
+  variants:
+    target_platform: noarch
+  depends:
+  - mojo-compiler >=1.3.0,<2
+  license: Apache-2.0
 - conda_source: lint-mojo[2b5837dc] @ git+https://github.com/magmalake/lint.mojo?rev=2028ef015fef8443c0ff4e23552b5eb4cb52eab1#2028ef015fef8443c0ff4e23552b5eb4cb52eab1
   version: 0.2.3
   build: he8cfe8b_0

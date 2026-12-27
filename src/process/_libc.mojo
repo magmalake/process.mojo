@@ -1,22 +1,24 @@
 """The libc calls process makes, and the constants that differ by platform.
 
-Pointers cross `external_call` as `Int` addresses. Mojo destroys a value
-right after its last use, and taking its address counts as that use, so every
-buffer whose address is passed is kept alive explicitly with `_ = buf^` after
-the last call that reads or writes through the address.
+The C functions are declared in the `libc` package. The child side works with
+addresses as `Int`, and `cp` and `cs` turn one into what `libc` takes. Mojo
+destroys a value right after its last use, and taking its address counts as
+that use, so every buffer whose address is passed is kept alive explicitly with
+`_ = buf^` after the last call that reads or writes through the address.
 
-Variadic C functions are called with `num_fixed_args`, so their variadic
-arguments go where Apple's arm64 ABI expects them, on the stack. Close-on-exec
-is set with `pipe2`/`O_CLOEXEC` on Linux and `ioctl(fd, FIOCLEX)` on macOS.
+Close-on-exec is set with `pipe2`/`O_CLOEXEC` on Linux and `ioctl(fd, FIOCLEX)`
+on macOS.
 """
 
+import libc
 from std.ffi import (
+    CStringSpan,
+    c_char,
     c_int,
+    c_long,
     c_short,
     c_size_t,
-    c_ssize_t,
-    c_uint,
-    external_call,
+    c_ulong,
     get_errno,
 )
 from std.memory import Pointer
@@ -65,7 +67,7 @@ comptime NSIG = _pm["NSIG", linux=65, macos=32]()
 comptime SIGSET_BYTES = 128
 comptime SIGACTION_BYTES = 256
 
-comptime FIOCLEX: Int = 0x20006601  # macOS: _IO('f', 1)
+comptime FIOCLEX: c_ulong = 0x20006601  # macOS: _IO('f', 1)
 
 # macOS posix_spawn flags (spawn.h).
 comptime POSIX_SPAWN_SETSIGDEF: c_short = 0x04
@@ -74,7 +76,7 @@ comptime POSIX_SPAWN_SETEXEC: c_short = 0x40
 comptime POSIX_SPAWN_CLOEXEC_DEFAULT: c_short = 0x4000
 
 # Linux close_range(2): the same number on x86_64 and aarch64.
-comptime SYS_CLOSE_RANGE = 436
+comptime SYS_CLOSE_RANGE: c_long = 436
 
 comptime POLLIN: Int16 = 0x1
 comptime POLLERR: Int16 = 0x8
@@ -83,23 +85,20 @@ comptime POLLFD_SIZE = 8
 
 
 comptime CPtr = Pointer[NoneType, MutUntrackedOrigin]
-"""How every address crosses `external_call`.
-
-Within one program, every `external_call` to a C symbol must use the same
-signature, the stdlib's and other libraries' included: dista declares `poll`
-and `waitpid` with pointer arguments, and an `Int` here would refuse to link
-with it. So addresses are passed as pointers, never as `Int`.
-"""
 
 
 def cp(addr: Int) -> CPtr:
-    """The pointer for address `addr` (0 is NULL), only to be passed to C.
+    """The pointer for address `addr`, only to be passed to C."""
+    return CPtr(unsafe_from_address=addr)
 
-    The address's bits are reinterpreted: since Mojo 1.3 the constructor
-    aborts on address 0, and an `Optional[CPtr]` argument is another signature,
-    which does not link with the libraries that declare a plain pointer.
-    """
-    return Pointer(to=addr).unsafe_bitcast[CPtr]()[]
+
+def cs(addr: Int) -> CStringSpan[ImmUntrackedOrigin]:
+    """The NUL-terminated string at address `addr`, only to be passed to C."""
+    return CStringSpan(
+        unsafe_from_ptr=ImmPointer[c_char, ImmUntrackedOrigin](
+            unsafe_from_address=addr
+        )
+    )
 
 
 def errno() -> c_int:
@@ -120,7 +119,7 @@ def cstring_at(addr: Int) -> String:
 
 
 def strerror(code: c_int) -> String:
-    return cstring_at(Int(external_call["strerror", CPtr](code)))
+    return cstring_at(Int(libc.strerror(code)))
 
 
 def describe_errno(code: c_int) -> String:
@@ -170,7 +169,7 @@ def set_cloexec(fd: c_int) raises:
         # Linux fds made here come from pipe2/open with O_CLOEXEC already.
         return
     else:
-        if external_call["ioctl", c_int](fd, FIOCLEX) != 0:
+        if libc.ioctl(fd, FIOCLEX) != 0:
             raise Error("ioctl(FIOCLEX): ", describe_errno(errno()))
 
 
@@ -181,9 +180,9 @@ def pipe_cloexec() raises -> Tuple[c_int, c_int]:
     var a = addr_of(fds)
     var rc: c_int
     comptime if IS_LINUX:
-        rc = external_call["pipe2", c_int](cp(a), O_CLOEXEC)
+        rc = libc.pipe2(cp(a), O_CLOEXEC)
     else:
-        rc = external_call["pipe", c_int](cp(a))
+        rc = libc.pipe(cp(a))
     if rc != 0:
         raise Error("pipe: ", describe_errno(errno()))
     var r = c_int(read_i32(a))
@@ -197,23 +196,16 @@ def pipe_cloexec() raises -> Tuple[c_int, c_int]:
 
 def close_fd(fd: c_int):
     if fd >= 0:
-        _ = external_call["close", c_int](fd)
+        _ = libc.close(fd)
 
 
 def _open(path: String, flags: c_int, mode: Int = 0) raises -> c_int:
-    """`open(2)`, declared exactly as memory-region declares it: variadic
-    after two fixed arguments. Two declarations of one symbol in a program
-    must agree, and `num_fixed_args` is also what makes the mode reach
-    Apple's arm64 `open`, which reads variadic arguments from the stack."""
-    var p = cbytes(path)
-    var fd = external_call["open", Int32, num_fixed_args=2](
-        p.unsafe_ptr(), Int32(flags), Int32(mode)
-    )
-    _ = p^
+    var p = path
+    var fd = libc.open(p.as_c_string_span(), flags, c_int(mode))
     if fd < 0:
         raise Error("open ", path, ": ", describe_errno(errno()))
-    set_cloexec(c_int(fd))
-    return c_int(fd)
+    set_cloexec(fd)
+    return fd
 
 
 def open_read(path: String) raises -> c_int:
@@ -232,9 +224,7 @@ def open_append(path: String) raises -> c_int:
 def read_some(fd: c_int, mut buf: List[UInt8]) raises -> Int:
     """Reads into `buf` (its whole length). Returns the bytes read, 0 at EOF."""
     while True:
-        var n = external_call["read", c_ssize_t](
-            fd, cp(addr_of(buf)), c_size_t(len(buf))
-        )
+        var n = libc.read(fd, buf.unsafe_ptr(), c_size_t(len(buf)))
         if n >= 0:
             return Int(n)
         if errno() != EINTR:
@@ -242,17 +232,13 @@ def read_some(fd: c_int, mut buf: List[UInt8]) raises -> Int:
 
 
 def is_executable(path: String) -> Bool:
-    var p = cbytes(path)
-    var rc = external_call["access", c_int](cp(addr_of(p)), X_OK)
-    _ = p^
-    return rc == 0
+    var p = path
+    return libc.access(p.as_c_string_span(), X_OK) == 0
 
 
 def monotonic_ns() -> Int:
-    # A typed pointer, not an address: the stdlib declares clock_gettime
-    # too, and on Linux two declarations must agree.
     var ts = Array[Int64, 2](fill=0)
-    _ = external_call["clock_gettime", c_int](CLOCK_MONOTONIC, ts.unsafe_ptr())
+    _ = libc.clock_gettime(CLOCK_MONOTONIC, ts.unsafe_ptr())
     return Int(ts[0]) * 1_000_000_000 + Int(ts[1])
 
 
@@ -270,9 +256,7 @@ def poll_fds(fds: List[c_int], timeout_ms: Int) raises -> List[Int16]:
             unsafe_from_address=base + i * POLLFD_SIZE + 4
         ).unsafe_bitcast[Int16]().unsafe_write(POLLIN)
     while True:
-        var r = external_call["poll", c_int](
-            cp(base), c_uint(n), c_int(timeout_ms)
-        )
+        var r = libc.poll(cp(base), libc.nfds_t(n), c_int(timeout_ms))
         if r >= 0:
             break
         if errno() != EINTR:
@@ -287,7 +271,8 @@ def poll_fds(fds: List[c_int], timeout_ms: Int) raises -> List[Int16]:
 
 
 def sleep_ms(ms: Int):
-    _ = external_call["poll", c_int](cp(0), c_uint(0), c_int(ms))
+    var none = UInt64(0)
+    _ = libc.poll(Pointer(to=none), 0, c_int(ms))
 
 
 def waitpid(pid: Int, flags: c_int) raises -> Tuple[Int, Int]:
@@ -295,7 +280,7 @@ def waitpid(pid: Int, flags: c_int) raises -> Tuple[Int, Int]:
     var st = List[UInt8](length=8, fill=0)
     var a = addr_of(st)
     while True:
-        var r = external_call["waitpid", c_int](c_int(pid), cp(a), flags)
+        var r = libc.waitpid(c_int(pid), cp(a), flags)
         if r >= 0:
             var status = Int(read_i32(a))
             _ = st^
@@ -305,15 +290,15 @@ def waitpid(pid: Int, flags: c_int) raises -> Tuple[Int, Int]:
 
 
 def kill_group(pgid: Int, sig: c_int):
-    _ = external_call["kill", c_int](c_int(-pgid), sig)
+    _ = libc.kill(c_int(-pgid), sig)
 
 
 def setpgid(pid: Int, pgid: Int):
-    _ = external_call["setpgid", c_int](c_int(pid), c_int(pgid))
+    _ = libc.setpgid(c_int(pid), c_int(pgid))
 
 
 def fork() raises -> Int:
-    var pid = external_call["fork", c_int]()
+    var pid = libc.fork()
     if pid < 0:
         raise Error("fork: ", describe_errno(errno()))
     return Int(pid)
@@ -322,17 +307,14 @@ def fork() raises -> Int:
 def environ_ptr() -> Int:
     """The address of the process's `environ` array (`char **`)."""
     comptime if IS_LINUX:
-        var name = cbytes(String("environ"))
-        var sym = Int(external_call["dlsym", CPtr](cp(0), cp(addr_of(name))))
+        var name = String("environ")
+        var sym = libc.dlsym(name.as_c_string_span())
         _ = name^
-        if sym == 0:
+        if not sym:
             return 0
-        return Int(read_u64(sym))
+        return Int(read_u64(Int(sym.value())))
     else:
-        var p = Int(external_call["_NSGetEnviron", CPtr]())
-        if p == 0:
-            return 0
-        return Int(read_u64(p))
+        return Int(libc.ns_get_environ()[])
 
 
 def current_environment() -> List[String]:
@@ -352,13 +334,9 @@ def current_environment() -> List[String]:
 
 
 def realpath(path: String) raises -> String:
-    var p = cbytes(path)
+    var p = path
     var buf = List[UInt8](length=4096, fill=0)
-    var r = Int(
-        external_call["realpath", CPtr](cp(addr_of(p)), cp(addr_of(buf)))
-    )
-    _ = p^
-    if r == 0:
+    if not libc.realpath(p.as_c_string_span(), buf.unsafe_ptr()):
         raise Error("realpath ", path, ": ", describe_errno(errno()))
     var out = cstring_at(addr_of(buf))
     _ = buf^

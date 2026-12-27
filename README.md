@@ -7,7 +7,8 @@ Part of [**magmalake**](https://magmalake.org) — data lake building blocks in 
 Run programs from Mojo: spawn them with arguments, an environment and a
 working directory, capture stdout and stderr, time them out, and limit their
 resources. Sandboxing (Seatbelt on macOS, Landlock and seccomp on Linux) is
-next. No C shim and no dependencies: the Mojo standard library and libc.
+next. No C shim; its one dependency is
+[`libc`](https://github.com/magmalake/libc.mojo), which declares the C functions.
 
 It exists because `std.subprocess.run` is `popen` through a shell and returns
 stdout only, with no exit status, stderr, environment, working directory or
