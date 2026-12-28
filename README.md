@@ -55,10 +55,12 @@ def main() raises:
 
 ## Install
 
-```toml
-# pixi.toml
-[dependencies]
-process-mojo = { git = "https://github.com/magmalake/process.mojo" }
+`process` is on [Mojo Forge](https://forge.mojolang.org), prebuilt for macOS (Apple silicon) and
+Linux (x86-64 and arm64). It needs exactly Mojo 1.3.0:
+
+```sh
+pixi init app -c conda-forge -c https://conda.modular.com/max -c https://forge.mojolang.org && cd app
+pixi add "mojo-compiler==1.3.0" "https://forge.mojolang.org::process"
 ```
 
 ## Develop
