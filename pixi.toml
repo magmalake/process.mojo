@@ -3,7 +3,7 @@ authors = ["Marius S <39998+winding-lines@users.noreply.github.com>"]
 channels = ["https://conda.modular.com/max", "conda-forge"]
 name = "process.mojo"
 version = "0.1.0"
-description = "Run programs from Mojo: spawn, capture, time out, limit, and sandbox them on macOS and Linux."
+description = "Run programs from Mojo: spawn them, capture their output, time them out and limit their resources."
 preview = ["pixi-build"]
 platforms = ["osx-arm64", "linux-64", "linux-aarch64"]
 
@@ -20,6 +20,11 @@ check = { depends-on = ["test", "lint"] }
 [package]
 name = "process-mojo"
 version = "0.1.0"
+description = "Run programs from Mojo: spawn them, capture their output, time them out and limit their resources."
+homepage = "https://magmalake.dev"
+repository = "https://github.com/magmalake/process.mojo"
+license = "Apache-2.0"
+license-file = "LICENSE"
 
 [package.build]
 backend = { name = "pixi-build-mojo", version = "0.3.*" }
